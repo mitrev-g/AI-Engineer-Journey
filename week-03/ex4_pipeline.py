@@ -50,16 +50,16 @@ class Pipeline():
         for step in steps:
             if not isinstance(step, TextStep):
                 raise TypeError(f'{step} is not a valid step')
-        self.steps = steps.copy()
+        self._steps = steps.copy()
 
     # Time Complexity: O(n * m) where m is the amount of steps and n is the length of the string.
     # Space Complexity: O(n): where n is the length of the res string.
     def run(self, text: str) -> str:
         res = text
-        for step in self.steps:
+        for step in self._steps:
             res = step.apply(res)
         return res
 
 
     def __len__(self) -> int:
-        return len(self.steps)
+        return len(self._steps)
