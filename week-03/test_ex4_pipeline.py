@@ -41,7 +41,7 @@ def test_incomplete_text_step():
     with pytest.raises(TypeError):
         incmpl = IncompleteStep()
 
-def test_lowercase_repr():
+def test_step_repr():
     assert repr(Lowercase()) == "Lowercase()"
     assert repr(Truncate(5)) == "Truncate(max_chars=5)"
 
@@ -51,8 +51,44 @@ def test_truncate_short():
 
 STEPS = [Lowercase(), Truncate(5), StripPunctuation(), CollapseWhitespace()]
 
-@pytest.mark.parametrize("fn", STEPS)
-def test_steps_param(fn):
-    res = fn.apply("")
+@pytest.mark.parametrize("step", STEPS)
+def test_steps_param(step):
+    res = step.apply("")
     assert res == ""
     assert isinstance(res, str)
+
+def test_pipeline_validation():
+    with pytest.raises(TypeError):
+        Pipeline([Lowercase(), "not a step"])
+
+def test_pipeline_len():
+    pipeline = Pipeline([Lowercase(), CollapseWhitespace(), Truncate(5)])
+    assert len(pipeline) == 3
+
+def test_pipeline_no_steps():
+    assert Pipeline([]).run("Hi!") == "Hi!"
+
+def test_pipeline_run():
+    text = "HellO,! WorlD!,."
+    pipeline = Pipeline([Lowercase(), StripPunctuation(), CollapseWhitespace()])
+    res = pipeline.run(text)
+    assert res == "hello world"
+
+def test_pipeline_order():
+    text = "Hel  lo!@#"
+    pipe1 = Pipeline([Truncate(5), CollapseWhitespace()])
+    pipe2 = Pipeline([CollapseWhitespace(), Truncate(5)])
+    res1 = pipe1.run(text)
+    res2 = pipe2.run(text)
+    assert res1 == "Hel"
+    assert res2 == "Hel l"
+
+def test_change_steps_list():
+    steps = [Lowercase(), StripPunctuation(), CollapseWhitespace()]
+    pipe = Pipeline(steps)
+    res1 = pipe.run("Hel  lo!@#")
+    steps.append(Truncate(5))
+    res2 = pipe.run("Hel  lo!@#")
+    assert len(pipe) == 3
+    assert res1 == res2
+    
